@@ -197,8 +197,8 @@ function budHtml(rows){return'<div class="card bars">'+rows.map(r=>{const left=r
 function header(){
   const{all}=monthItems(month),t=totals(all);
   $('#mlabel').textContent=mName(month);
-  $('#left').textContent=t.revenu?(t.left>=0?'Il reste '+money(t.left):'Dépassé de '+money(-t.left)):money(t.out)+' dépensés';
-  $('#leftsub').textContent=t.revenu?'sur '+money(t.revenu)+' de revenus ce mois, une fois dépenses et épargne retirées':'Ajoutez vos salaires dans Fixes pour voir ce qu’il reste';
+  $('#left').textContent='Il reste '+(t.revenu?money(Math.max(0,t.left)):'… €');
+  $('#leftsub').textContent=!t.revenu?'Ajoutez vos revenus (onglet Fixes) pour le calculer. Déjà dépensé ce mois : '+money(t.out)+'.':t.left>=0?'sur '+money(t.revenu)+' de revenus ce mois, une fois dépenses et épargne retirées':money(-t.left)+' de plus que les revenus du mois. On regarde ensemble où ajuster.';
   const base=Math.max(t.revenu,t.out)||1,seg=[['fixe',t.fixe,'var(--fix)','Fixes'],['variable',t.variable,'var(--var)','Variables'],['epargne',t.epargne,'var(--save)','Épargne']];
   $('#strip').innerHTML=seg.map(s=>`<i style="width:${s[1]/base*100}%;background:${s[2]}"></i>`).join('');
   $('#legend').innerHTML=seg.map(s=>`<div><i class="dot" style="background:${s[2]}"></i>${s[3]}<span>${esc(money(s[1]))}</span></div>`).join('')+(t.revenu?`<div><i class="dot" style="background:color-mix(in srgb,var(--bandInk) 30%,transparent)"></i>Reste<span>${esc(money(t.left))}</span></div>`:'');}
