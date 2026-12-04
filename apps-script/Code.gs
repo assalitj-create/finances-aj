@@ -31,6 +31,8 @@ function apply_(d, o) {
     d[o.col] = (d[o.col] || []).filter(function (x) { return x.id !== o.id; });
   } else if (o.op === 'set' && KEYS.indexOf(o.key) >= 0) {
     d[o.key] = o.value;
+  } else if (o.op === 'resetpwd' && o.fromClaude && USERS.indexOf(o.user) >= 0) {
+    reset_(o.user);
   }
 }
 
@@ -43,11 +45,55 @@ function inbox_(d) {
   files.forEach(function (f) {
     try {
       const j = JSON.parse(f.getBlob().getDataAsString());
-      (j.ops || j).forEach(function (o) { apply_(d, o); });
+      (j.ops || j).forEach(function (o) { if (o) o.fromClaude = true; apply_(d, o); if (o) delete o.fromClaude; });
     } catch (e) { console.error('inbox', f.getName(), e); }
     f.setTrashed(true);
   });
   return files.length;
+}
+
+/* ---------- Connexion : un mot de passe par personne ---------- */
+const USERS = ['Johann', 'Andrea'];
+const PROPS = PropertiesService.getScriptProperties();
+const DAY = 86400000;
+function hash_(salt, pwd) { return Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, salt + ':' + pwd, Utilities.Charset.UTF_8)); }
+function getJ_(k) { return JSON.parse(PROPS.getProperty(k) || '{}'); }
+function setJ_(k, v) { PROPS.setProperty(k, JSON.stringify(v)); }
+function newToken_() { return (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, ''); }
+
+function login_(req) {
+  const u = req.user, pwd = String(req.pwd || '');
+  if (USERS.indexOf(u) < 0) return { ok: false, error: 'user' };
+  const users = getJ_('users'), fails = getJ_('fails');
+  const f = fails[u] || { n: 0, until: 0 };
+  if (f.until > Date.now()) return { ok: false, error: 'bloque', until: f.until };
+  if (!users[u]) {                                   // premier passage : la personne choisit son mot de passe
+    if (pwd.length < 6) return { ok: false, error: 'court' };
+    const salt = Utilities.getUuid();
+    users[u] = { salt: salt, h: hash_(salt, pwd) };
+    setJ_('users', users);
+  } else if (hash_(users[u].salt, pwd) !== users[u].h) {
+    f.n++; if (f.n >= 5) { f.until = Date.now() + 15 * 60000; f.n = 0; }
+    fails[u] = f; setJ_('fails', fails);
+    return { ok: false, error: 'mdp' };
+  }
+  delete fails[u]; setJ_('fails', fails);
+  const sessions = getJ_('sessions'), now = Date.now();
+  Object.keys(sessions).forEach(function (t) { if (sessions[t].exp < now) delete sessions[t]; });
+  const tok = newToken_();
+  sessions[tok] = { u: u, exp: now + 180 * DAY };
+  setJ_('sessions', sessions);
+  return { ok: true, token: tok, user: u };
+}
+
+function session_(tok) { const s = getJ_('sessions')[tok || '']; return s && s.exp > Date.now() ? s.u : null; }
+
+/** Op spéciale déposée par Claude si quelqu'un oublie son mot de passe. */
+function reset_(u) {
+  const users = getJ_('users'); delete users[u]; setJ_('users', users);
+  const sessions = getJ_('sessions');
+  Object.keys(sessions).forEach(function (t) { if (sessions[t].u === u) delete sessions[t]; });
+  setJ_('sessions', sessions);
 }
 
 function doPost(e) {
@@ -57,11 +103,20 @@ function doPost(e) {
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
+    if (req.action === 'status') { const users = getJ_('users'); return out_({ ok: true, users: USERS.map(function (u) { return { name: u, ready: !!users[u] }; }) }); }
+    if (req.action === 'login') return out_(login_(req));
+    const who = session_(req.token);
+    if (req.action === 'logout') { const s = getJ_('sessions'); delete s[req.token]; setJ_('sessions', s); return out_({ ok: true }); }
+    if (!who) return out_({ ok: false, error: 'session' });
     const d = read_();
     let changed = inbox_(d) > 0;
-    (req.ops || []).forEach(function (o) { apply_(d, o); changed = true; });
+    (req.ops || []).forEach(function (o) {
+      if (o) delete o.fromClaude;
+      if (o && o.op === 'put' && o.item && o.col === 'tx' && !o.item.by) o.item.by = who;
+      apply_(d, o); changed = true;
+    });
     if (changed) write_(d);
-    return out_({ ok: true, data: d });
+    return out_({ ok: true, data: d, user: who });
   } finally { lock.releaseLock(); }
 }
 

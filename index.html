@@ -164,7 +164,7 @@ const addM=(m,k)=>{const d=parseD(m+'-01');d.setMonth(d.getMonth()+k);return ym(
 const mName=m=>parseD(m+'-01').toLocaleDateString('fr-FR',{month:'long',year:'numeric'});
 const num=v=>{const n=parseFloat(String(v).replace(/\s/g,'').replace(',','.'));return isFinite(n)?Math.round(n*100)/100:NaN};
 const S={tx:[],fixed:[],accts:[],goals:[],conseils:null,budgets:{}};
-let month=ym(new Date()),me='',cfg=null,queue=[],busy=false,lastOk=0;
+let month=ym(new Date()),me='',tok='',cfg=null,queue=[],busy=false,lastOk=0;
 const toast=(t,undo)=>{const e=$('#toast');e.textContent=t;if(undo){const b=document.createElement('button');b.className='undo';b.textContent='Annuler';b.onclick=()=>{e.style.display='none';undo()};e.append(b)}e.style.display='flex';clearTimeout(toast.h);toast.h=setTimeout(()=>e.style.display='none',undo?6000:2200)};
 const gid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(_){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(_){}}};
@@ -172,10 +172,10 @@ function applyOp(d,o){if(o.op==='put'){const a=d[o.col]=d[o.col]||[];const i=a.f
 function load(d){for(const k of['tx','fixed','accts','goals'])S[k]=Array.isArray(d[k])?d[k]:[];S.budgets=d.budgets||{};S.conseils=d.conseils||null}
 function snap(){return{tx:S.tx,fixed:S.fixed,accts:S.accts,goals:S.goals,budgets:S.budgets,conseils:S.conseils}}
 function status(){const e=$('#sync');if(!e)return;e.textContent=!cfg?'':queue.length?(navigator.onLine===false?'Hors ligne : '+queue.length+' en attente, envoi dès le retour du réseau':'Enregistrement...'):lastOk?'À jour':'Connexion...'}
-async function sync(){if(!cfg||busy)return;busy=true;status();const ops=queue.slice();
-  try{const r=await fetch(cfg.url,{method:'POST',body:JSON.stringify({key:cfg.key,ops})});const j=await r.json();if(!j.ok)throw new Error(j.error||'refus');
+async function sync(){if(!cfg||!tok||busy)return;busy=true;status();const ops=queue.slice();
+  try{const r=await fetch(cfg.url,{method:'POST',body:JSON.stringify({key:cfg.key,token:tok,ops})});const j=await r.json();if(!j.ok)throw new Error(j.error||'refus');if(j.user&&j.user!==me){me=j.user;LS.set('fin-me',me)}
     queue=queue.slice(ops.length);LS.set('fin-queue',queue);const d=j.data;for(const o of queue)applyOp(d,o);load(d);LS.set('fin-data',snap());lastOk=Date.now();render()}
-  catch(e){if(String(e.message)==='cle')toast('Lien d’installation invalide, demandez-en un nouveau à Claude')}
+  catch(e){if(String(e.message)==='cle')toast('Lien d’installation invalide, demandez-en un nouveau à Claude');if(String(e.message)==='session'){tok='';LS.set('fin-tok','');loginScreen()}}
   finally{busy=false;status();if(queue.length&&Date.now()-lastOk<5000)setTimeout(sync,300)}}
 function queueOp(o){const d=snap();applyOp(d,o);load(d);LS.set('fin-data',snap());queue.push(o);LS.set('fin-queue',queue);render();sync()}
 async function put(col,o){const{virtual,...raw}=o;const item=JSON.parse(JSON.stringify(raw));if(!item.id)item.id=gid();queueOp({op:'put',col,item})}
@@ -233,7 +233,7 @@ function vComptes(){
   const totM=S.goals.reduce((s,g)=>s+gm(g),0);
   h+=`<h2>Nos enveloppes d’épargne</h2>`+(S.goals.length?`<p class="muted" style="margin-top:-4px">Pour tout tenir : mettre <b style="color:var(--ink)">${esc(money(totM))} de côté par mois</b>, réparti comme ci-dessous.</p>`:'');
   h+=S.goals.length?S.goals.map(g=>{const prov=g.kind==='provision',goal=prov?(+g.yearly||0):(+g.target||0),p=Math.min(100,(+g.saved||0)/(goal||1)*100);return`<button class="card row" style="display:block;border:1px solid var(--line);padding:14px 16px" data-go="${esc(g.id)}"><b>${esc(g.name)}</b><span class="amt" style="float:right">${esc(money(gm(g)))} / mois</span><small>${esc(prov?'Dépense annuelle d’environ '+money(goal):'Objectif '+money(goal)+(g.by?' pour '+parseD(g.by+'-01').toLocaleDateString('fr-FR',{month:'long',year:'numeric'}):''))} · ${esc(money(+g.saved||0))} de côté</small><div class="prog"><i style="width:${p}%"></i></div>${g.calc?`<small style="margin-top:8px">${esc(g.calc)}</small>`:''}</button>`}).join(''):'<p class="muted">Une enveloppe par besoin : charges de la maison, réparations voiture, vacances, frais de scolarité... Pour les dépenses qui tombent une ou deux fois par an, je calcule la moyenne annuelle avec vos relevés et je vous dis combien mettre de côté chaque mois.</p>';
-  return h+'<button class="btn" id="addgo">+ Nouvelle enveloppe</button>'+`<p class="muted" style="margin-top:28px">Ce téléphone : ${esc(me||'non précisé')} · <button class="btn" id="chme" style="min-height:36px">Changer</button></p>`;}
+  return h+'<button class="btn" id="addgo">+ Nouvelle enveloppe</button>'+`<p class="muted" style="margin-top:28px">Connecté : ${esc(me||'')} · <button class="btn" id="chme" style="min-height:36px">Se déconnecter</button></p>`;}
 
 function vAnalyse(){
   const{all}=monthItems(month),t=totals(all);
@@ -267,7 +267,7 @@ function vFixes(){
 
 const VIEWS={mois:vMois,comptes:vComptes,analyse:vAnalyse,fixes:vFixes};
 function route(){const r=location.hash.slice(1);return VIEWS[r]?r:'mois'}
-function render(){if(!cfg)return;const r=route();header();$('#view').innerHTML=VIEWS[r]();document.querySelectorAll('.tabs a').forEach(a=>a.setAttribute('aria-current',a.getAttribute('href')==='#'+r?'page':'false'));status();if(r==='analyse')draw6();}
+function render(){if(!cfg||!tok)return;const r=route();header();$('#view').innerHTML=VIEWS[r]();document.querySelectorAll('.tabs a').forEach(a=>a.setAttribute('aria-current',a.getAttribute('href')==='#'+r?'page':'false'));status();if(r==='analyse')draw6();}
 const ro6=new ResizeObserver(()=>draw6());ro6.observe($('#view'));
 
 /* Sheets */
@@ -376,7 +376,7 @@ $('#view').addEventListener('click',async e=>{const b=e.target.closest('button')
   if(d.tx)txSheet(find('tx',d.tx));else if(d.ans)txSheet(find('tx',d.ans));
   else if(d.fx){const x=find('fixed',d.fx);if(route()==='fixes')fixSheet(x);else txSheet({...x,date:month+'-'+pad(Math.min(x.day||1,28))},true)}
   else if(d.cd)catSheet(d.cd);else if(d.ac)acSheet(find('accts',d.ac));else if(d.go)goSheet(find('goals',d.go));
-  else if(b.id==='chme')askWho();else if(b.id==='setbud')budSheet();else if(b.id==='addac')acSheet();else if(b.id==='addgo')goSheet();else if(b.id==='addfx')fixSheet();
+  else if(b.id==='chme')logout();else if(b.id==='setbud')budSheet();else if(b.id==='addac')acSheet();else if(b.id==='addgo')goSheet();else if(b.id==='addfx')fixSheet();
   else if(b.id==='clr'){b.disabled=true;for(const c of['tx','fixed','accts','goals'])for(const x of S[c].filter(y=>y.sample))await del(c,x.id);toast('Exemples effacés. À vous de jouer.')}});
 $('#fab').onclick=()=>txSheet();
 $('#prev').onclick=()=>{month=addM(month,-1);render()};$('#next').onclick=()=>{month=addM(month,1);render()};
@@ -385,11 +385,31 @@ render();
 
 /* Shared store: one file on Google Drive, reached through Johann's Apps Script; works offline with a queue */
 function setupScreen(msg){$('#view').innerHTML=`<h1>Bienvenue</h1><div class="card"><p style="margin-top:0">${esc(msg)}</p><p class="muted" style="margin-bottom:0">Ouvrez le lien d’installation que Claude vous a envoyé, sur ce téléphone. Il relie l’app à votre fichier sur Google Drive.</p></div>`;$('#fab').style.display='none'}
-function askWho(){open(`<h3>Qui utilise ce téléphone ?</h3><p class="muted" style="margin:0">Pour savoir qui a saisi quoi. Ça se change dans Comptes.</p><div class="acts"><button type="button" class="btn p" data-me="Johann">Johann</button><button type="button" class="btn p" data-me="Andrea">Andrea</button></div>`,null);form.querySelectorAll('[data-me]').forEach(b=>b.onclick=()=>{me=b.dataset.me;LS.set('fin-me',me);close();render()})}
+const api=async b=>{const r=await fetch(cfg.url,{method:'POST',body:JSON.stringify({key:cfg.key,...b})});return r.json()};
+async function loginScreen(){$('#fab').style.display='none';$('#left').textContent='Nos finances';$('#leftsub').textContent='Ensemble, tranquillement.';$('#strip').innerHTML='';$('#legend').innerHTML='';document.querySelector('.tabs').style.display='none';
+  $('#view').innerHTML=`<h1>Bonjour</h1><div class="card"><p class="muted" style="margin-top:0">Chargement...</p></div>`;
+  let st;try{st=await api({action:'status'})}catch(_){$('#view').innerHTML=`<h1>Bonjour</h1><div class="card"><p style="margin:0">Pas de connexion pour l’instant. Réessayez dans un moment.</p></div>`;return}
+  if(!st.ok){setupScreen('Le lien d’installation n’est plus valable.');return}
+  let who=me||'';const ready=Object.fromEntries(st.users.map(u=>[u.name,u.ready]));
+  const draw=()=>{const first=who&&!ready[who];
+    $('#view').innerHTML=`<h1>Qui êtes-vous ?</h1><form class="card" id="lf"><div class="chips">${st.users.map(u=>`<button type="button" class="chip" data-u="${esc(u.name)}" aria-pressed="${u.name===who}">${esc(u.name)}</button>`).join('')}</div>
+    ${who?`<label for="l-p">${first?'Choisissez votre mot de passe (6 caractères minimum)':'Mot de passe'}</label><input id="l-p" type="password" autocomplete="${first?'new-password':'current-password'}" autofocus>
+    ${first?'<label for="l-p2">Encore une fois</label><input id="l-p2" type="password" autocomplete="new-password">':''}
+    <p class="muted" id="l-err" style="min-height:1.5em;margin:10px 0 0"></p><div class="acts"><button class="btn p">${first?'Créer mon accès':'Entrer'}</button></div>`:''}</form>
+    <p class="muted">Mot de passe oublié ? Dites-le à Claude dans le projet, il le remet à zéro.</p>`;
+    $('#view').querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>{who=b.dataset.u;draw()});
+    const f=$('#lf');f.onsubmit=async e=>{e.preventDefault();const p=$('#l-p').value,err=$('#l-err');
+      if(first&&p!==$('#l-p2').value){err.textContent='Les deux mots de passe ne sont pas identiques.';return}
+      err.textContent='Vérification...';let r;try{r=await api({action:'login',user:who,pwd:p})}catch(_){err.textContent='Pas de connexion, réessayez.';return}
+      if(!r.ok){err.textContent={court:'Au moins 6 caractères, s’il vous plaît.',mdp:'Ce n’est pas le bon mot de passe.',bloque:'Trop d’essais. Réessayez dans un quart d’heure.'}[r.error]||'Ça n’a pas marché, réessayez.';return}
+      tok=r.token;me=r.user;LS.set('fin-tok',tok);LS.set('fin-me',me);$('#fab').style.display='';document.querySelector('.tabs').style.display='';render();sync()};
+    const pi=$('#l-p');if(pi)setTimeout(()=>pi.focus(),50)};
+  draw()}
+async function logout(){try{await api({action:'logout',token:tok})}catch(_){}tok='';LS.set('fin-tok','');queue=[];LS.set('fin-queue',[]);loginScreen()}
 {const h=location.hash;if(h.startsWith('#setup=')){try{const c=JSON.parse(decodeURIComponent(escape(atob(h.slice(7).replace(/-/g,'+').replace(/_/g,'/')))));if(c.url&&c.key){LS.set('fin-cfg',c);toast('App reliée à votre Google Drive')}}catch(_){toast('Lien d’installation abîmé')}history.replaceState(null,'',location.pathname+'#mois')}}
-cfg=LS.get('fin-cfg',null);me=LS.get('fin-me','');queue=LS.get('fin-queue',[]);load(LS.get('fin-data',{}));
+cfg=LS.get('fin-cfg',null);me=LS.get('fin-me','');tok=LS.get('fin-tok','');queue=LS.get('fin-queue',[]);load(LS.get('fin-data',{}));
 if(!cfg){header();setupScreen('Cette app n’est pas encore reliée à vos données.')}
-else{render();sync();if(!me)askWho();
+else{if(tok){render();sync()}else{header();loginScreen()}
   setInterval(()=>{if(document.visibilityState==='visible')sync()},30000);
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')sync()});
   addEventListener('online',sync);}
