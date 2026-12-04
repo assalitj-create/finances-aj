@@ -31,6 +31,12 @@ button{cursor:pointer}
 .wrap{max-width:720px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-left,0px)) 120px}
 .band{background:var(--band);color:var(--bandInk);padding:calc(14px + env(safe-area-inset-top,0px)) 0 22px}
 .band .wrap{padding-bottom:0}
+.mnav{padding-right:40px}
+#mewrap{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));right:max(12px,calc(50vw - 352px));z-index:6}
+#me{width:34px;height:34px;border-radius:50%;border:1px solid color-mix(in srgb,var(--ink) 18%,transparent);background:color-mix(in srgb,var(--panel) 85%,transparent);color:var(--ink);font-weight:800;font-size:14px;opacity:.8}
+#me:empty{display:none}
+#memenu{position:absolute;right:0;top:42px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;box-shadow:0 6px 18px rgba(0,0,0,.15);white-space:nowrap}
+#memenu p{margin:0 0 8px;color:var(--mute);font-size:14px}
 body[data-v=analyse] .band .big,body[data-v=analyse] #leftsub,body[data-v=analyse] #strip,body[data-v=analyse] #legend,body[data-v=analyse] #sync{display:none}
 body[data-v=analyse] .band{padding-bottom:8px}
 body[data-v=comptes] .band,body[data-v=fixes] .band{display:none}
@@ -137,6 +143,7 @@ setTimeout(function(){var s=document.getElementById('splash');s.classList.add('f
 </div></header>
 <main class="wrap" id="view"></main>
 <button class="fab" id="fab">+ Dépense</button>
+<div id="mewrap"><button id="me" aria-label="Mon compte" aria-expanded="false"></button><div id="memenu" hidden><p id="mename"></p><button class="btn" id="chme">Se déconnecter</button></div></div>
 <nav class="tabs"><a href="#mois">Mois</a><a href="#comptes">Comptes</a><a href="#analyse">Analyse</a><a href="#fixes">Fixes</a></nav>
 <div class="sheet" id="sheet"><form id="form" novalidate></form></div>
 <div class="toast" id="toast" role="status"></div>
@@ -237,7 +244,7 @@ function vComptes(){
   const totM=S.goals.reduce((s,g)=>s+gm(g),0);
   h+=`<h2>Nos enveloppes d’épargne</h2>`+(S.goals.length?`<p class="muted" style="margin-top:-4px">Pour tout tenir : mettre <b style="color:var(--ink)">${esc(money(totM))} de côté par mois</b>, réparti comme ci-dessous.</p>`:'');
   h+=S.goals.length?S.goals.map(g=>{const prov=g.kind==='provision',goal=prov?(+g.yearly||0):(+g.target||0),p=Math.min(100,(+g.saved||0)/(goal||1)*100);return`<button class="card row" style="display:block;border:1px solid var(--line);padding:14px 16px" data-go="${esc(g.id)}"><b>${esc(g.name)}</b><span class="amt" style="float:right">${esc(money(gm(g)))} / mois</span><small>${esc(prov?'Dépense annuelle d’environ '+money(goal):'Objectif '+money(goal)+(g.by?' pour '+parseD(g.by+'-01').toLocaleDateString('fr-FR',{month:'long',year:'numeric'}):''))} · ${esc(money(+g.saved||0))} de côté</small><div class="prog"><i style="width:${p}%"></i></div>${g.calc?`<small style="margin-top:8px">${esc(g.calc)}</small>`:''}</button>`}).join(''):'<p class="muted">Une enveloppe par besoin : charges de la maison, réparations voiture, vacances, frais de scolarité... Pour les dépenses qui tombent une ou deux fois par an, je calcule la moyenne annuelle avec vos relevés et je vous dis combien mettre de côté chaque mois.</p>';
-  return h+'<button class="btn" id="addgo">+ Nouvelle enveloppe</button>'+`<p class="muted" style="margin-top:28px">Connecté : ${esc(me||'')} · <button class="btn" id="chme" style="min-height:36px">Se déconnecter</button></p>`;}
+  return h+'<button class="btn" id="addgo">+ Nouvelle enveloppe</button>';}
 
 function vAnalyse(){
   const{all}=monthItems(month),t=totals(all);
@@ -271,7 +278,7 @@ function vFixes(){
 
 const VIEWS={mois:vMois,comptes:vComptes,analyse:vAnalyse,fixes:vFixes};
 function route(){const r=location.hash.slice(1);return VIEWS[r]?r:'mois'}
-function render(){if(!cfg||!tok)return;const r=route();document.body.dataset.v=r;header();$('#view').innerHTML=VIEWS[r]();document.querySelectorAll('.tabs a').forEach(a=>a.setAttribute('aria-current',a.getAttribute('href')==='#'+r?'page':'false'));status();if(r==='analyse')draw6();}
+function render(){if(!cfg||!tok){$('#me').textContent='';return}const r=route();document.body.dataset.v=r;$('#me').textContent=who(me);$('#mename').textContent='Connecté : '+(me||'');header();$('#view').innerHTML=VIEWS[r]();document.querySelectorAll('.tabs a').forEach(a=>a.setAttribute('aria-current',a.getAttribute('href')==='#'+r?'page':'false'));status();if(r==='analyse')draw6();}
 const ro6=new ResizeObserver(()=>draw6());ro6.observe($('#view'));
 
 /* Sheets */
@@ -380,9 +387,12 @@ $('#view').addEventListener('click',async e=>{const b=e.target.closest('button')
   if(d.tx)txSheet(find('tx',d.tx));else if(d.ans)txSheet(find('tx',d.ans));
   else if(d.fx){const x=find('fixed',d.fx);if(route()==='fixes')fixSheet(x);else txSheet({...x,date:month+'-'+pad(Math.min(x.day||1,28))},true)}
   else if(d.cd)catSheet(d.cd);else if(d.ac)acSheet(find('accts',d.ac));else if(d.go)goSheet(find('goals',d.go));
-  else if(b.id==='chme')logout();else if(b.id==='setbud')budSheet();else if(b.id==='addac')acSheet();else if(b.id==='addgo')goSheet();else if(b.id==='addfx')fixSheet();
+  else if(b.id==='setbud')budSheet();else if(b.id==='addac')acSheet();else if(b.id==='addgo')goSheet();else if(b.id==='addfx')fixSheet();
   else if(b.id==='clr'){b.disabled=true;for(const c of['tx','fixed','accts','goals'])for(const x of S[c].filter(y=>y.sample))await del(c,x.id);toast('Exemples effacés. À vous de jouer.')}});
 $('#fab').onclick=()=>txSheet();
+$('#me').onclick=e=>{e.stopPropagation();const m=$('#memenu');m.hidden=!m.hidden;$('#me').setAttribute('aria-expanded',String(!m.hidden))};
+document.addEventListener('click',e=>{if(!e.target.closest('#mewrap'))$('#memenu').hidden=true});
+$('#chme').onclick=()=>{$('#memenu').hidden=true;logout()};
 $('#prev').onclick=()=>{month=addM(month,-1);render()};$('#next').onclick=()=>{month=addM(month,1);render()};
 addEventListener('hashchange',()=>{if(location.hash.startsWith('#setup='))location.reload();else render()});
 render();
@@ -409,7 +419,7 @@ async function loginScreen(){$('#fab').style.display='none';$('#left').textConte
       tok=r.token;me=r.user;LS.set('fin-tok',tok);LS.set('fin-me',me);$('#fab').style.display='';document.querySelector('.tabs').style.display='';render();sync()};
     const pi=$('#l-p');if(pi)setTimeout(()=>pi.focus(),50)};
   draw()}
-async function logout(){try{await api({action:'logout',token:tok})}catch(_){}tok='';LS.set('fin-tok','');queue=[];LS.set('fin-queue',[]);loginScreen()}
+async function logout(){$('#me').textContent='';try{await api({action:'logout',token:tok})}catch(_){}tok='';LS.set('fin-tok','');queue=[];LS.set('fin-queue',[]);loginScreen()}
 {const h=location.hash;if(h.startsWith('#setup=')){try{const c=JSON.parse(decodeURIComponent(escape(atob(h.slice(7).replace(/-/g,'+').replace(/_/g,'/')))));if(c.url&&c.key){LS.set('fin-cfg',c);toast('App reliée à votre Google Drive')}}catch(_){toast('Lien d’installation abîmé')}history.replaceState(null,'',location.pathname+'#mois')}}
 cfg=LS.get('fin-cfg',null);me=LS.get('fin-me','');tok=LS.get('fin-tok','');queue=LS.get('fin-queue',[]);load(LS.get('fin-data',{}));
 if(!cfg){header();setupScreen('Cette app n’est pas encore reliée à vos données.')}
