@@ -5,25 +5,26 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Nos finances</title>
 <link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" href="icon-512.png">
-<link rel="icon" href="icon-192.png">
-<meta name="theme-color" content="#0f4a43">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#2F6B57">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Finances A&amp;J">
+<meta name="apple-mobile-web-app-title" content="Nos finances">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
-/* VOICE everyday money tool for a couple who find money stressful: calm, warm, never judging
+/* Brand « Ensemble » (see /brand): sauge, menthe, pêche, Nunito. No alarming red: pêche means « à surveiller ».
+   VOICE everyday money tool for a couple who find money stressful: calm, warm, never judging
    IDEA a household cash envelope: the month's income is one long strip, filled by fixed, variable and savings, what is left is shown first
    PICTURE the month strip in the deep green band, big "il reste" figure above it
    COLOUR deep pine #0f4a43 band, white panels, coral #ff6a4d action, savings green #3fb27f
    TYPE Figtree 800 + Figtree
    LAYOUT phone first: band, questions, journal, bottom tabs, floating add button; centred 720px column on laptop */
-:root{color-scheme:light dark;--bg:light-dark(#f4f6f5,#0c1211);--panel:light-dark(#fff,#151d1c);--ink:light-dark(#10201d,#e8efed);--mute:light-dark(#5d6d69,#93a39f);--line:light-dark(#dfe6e4,#25302e);--band:light-dark(#0f4a43,#0f3a35);--bandInk:#f1fbf8;--acc:#ff6a4d;--save:#3fb27f;--fix:light-dark(#2b5f86,#6fa6d1);--var:light-dark(#e0a03a,#e8b45c)}
+:root{color-scheme:light dark;--bg:light-dark(#F6FAF8,#101a16);--panel:light-dark(#fff,#17241f);--ink:light-dark(#1E3B31,#e6f1ec);--mute:light-dark(#3E5A50,#9db5ab);--line:light-dark(#dde9e3,#25352e);--band:light-dark(#2F6B57,#1E3B31);--bandInk:#f4fbf8;--acc:#2F6B57;--warn:#F7C1A9;--warnInk:light-dark(#8a4a2e,#F7C1A9);--save:light-dark(#3f8f72,#A8D5C2);--fix:light-dark(#2b5f86,#6fa6d1);--var:light-dark(#e0a03a,#e8b45c)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
@@ -45,7 +46,7 @@ button{cursor:pointer}
 h1{font-size:32px;line-height:1.05;letter-spacing:-.02em;margin:22px 0 12px}
 h2{font-size:20px;margin:26px 0 10px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin:12px 0}
-.ask{border-color:var(--acc);border-width:2px}
+.ask{border-color:var(--warn);border-width:2px}
 .ask p{margin:0 0 8px}
 .row{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--line);width:100%;background:none;border-left:0;border-right:0;border-top:0;text-align:left}
 .row:last-child{border-bottom:0}
@@ -59,14 +60,14 @@ h2{font-size:20px;margin:26px 0 10px}
 .note{background:color-mix(in srgb,var(--var) 18%,var(--panel));border-color:color-mix(in srgb,var(--var) 50%,var(--line))}
 .btn{border:1px solid var(--line);background:var(--panel);border-radius:12px;min-height:44px;padding:0 16px;font-weight:600}
 .btn.p{background:var(--acc);border-color:var(--acc);color:#fff}
-.btn.d{color:#c4361e}
+.btn.d{color:var(--warnInk)}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{border:1px solid var(--line);background:var(--panel);border-radius:999px;min-height:44px;padding:0 14px;display:flex;align-items:center;gap:8px}
 .chip[aria-pressed=true]{border-color:var(--ink);background:var(--ink);color:var(--panel)}
-.fab{position:fixed;right:max(18px,calc(50vw - 340px));bottom:calc(86px + env(safe-area-inset-bottom,0px));background:var(--acc);color:#fff;border:0;border-radius:999px;min-height:58px;padding:0 24px;font-weight:700;font-size:18px;box-shadow:0 6px 18px rgba(0,0,0,.22)}
+.fab{border:2px solid #fff;position:fixed;right:max(18px,calc(50vw - 340px));bottom:calc(86px + env(safe-area-inset-bottom,0px));background:var(--acc);color:#fff;border:0;border-radius:999px;min-height:58px;padding:0 24px;font-weight:700;font-size:18px;box-shadow:0 6px 18px rgba(0,0,0,.22)}
 .tabs{position:fixed;left:0;right:0;bottom:0;background:var(--panel);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding-bottom:env(safe-area-inset-bottom,0px);z-index:5}
 .tabs a{display:grid;place-items:center;min-height:60px;color:var(--mute);text-decoration:none;font-weight:600;font-size:15px}
-.tabs a[aria-current=page]{color:var(--ink);box-shadow:inset 0 3px 0 var(--acc)}
+.tabs a[aria-current=page]{color:var(--acc);box-shadow:inset 0 3px 0 var(--acc)}
 .bars .r{display:grid;width:100%;text-align:left;background:none;grid-template-columns:8em minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px 0}
 .bars .tr{height:14px;background:var(--line);border-radius:7px;overflow:hidden}
 .bars .tr i{display:block;height:100%;border-radius:7px}
@@ -87,12 +88,41 @@ input,select{width:100%;min-height:46px;border:1px solid var(--line);border-radi
 .acts{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
 .acts .p{flex:1}
 .muted{color:var(--mute)}
-.undo{background:none;border:0;color:var(--acc);font-weight:700;min-height:32px;padding:0 0 0 14px}
+.undo{background:none;border:0;color:var(--warn);font-weight:700;min-height:32px;padding:0 0 0 14px}
 .toast{align-items:center;position:fixed;left:50%;transform:translateX(-50%);bottom:160px;background:var(--ink);color:var(--panel);padding:10px 16px;border-radius:12px;display:none;z-index:20}
 @media(prefers-reduced-motion:no-preference){.strip i{transition:width .5s ease}.sheet.on form{animation:up .22s ease-out}@keyframes up{from{transform:translateY(40px);opacity:.4}}}
 </style>
 </head>
 <body>
+<!-- Animation d'ouverture « Ensemble ». À coller juste après <body>.
+     Se joue une fois (~1,8 s), puis s'efface et se retire toute seule. -->
+<style>
+#splash{position:fixed;inset:0;z-index:9999;background:#EEF5F1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;font-family:'Nunito',system-ui,sans-serif;color:#1E3B31;transition:opacity .45s ease}
+#splash.fin{opacity:0;pointer-events:none}
+#splash .l{animation:sp-l .8s cubic-bezier(.3,.7,.3,1) both}
+#splash .r{animation:sp-r .8s cubic-bezier(.3,.7,.3,1) both}
+#splash .k{animation:sp-k .55s .65s cubic-bezier(.3,1.4,.5,1) both;transform-origin:60px 60px}
+#splash .t{animation:sp-t .6s 1s ease-out both;text-align:center}
+#splash .t b{display:block;font-size:26px;font-weight:800}
+#splash .t span{font-size:15px;color:#3E5A50}
+@keyframes sp-l{from{transform:translateX(-34px);opacity:0}}
+@keyframes sp-r{from{transform:translateX(34px);opacity:0}}
+@keyframes sp-k{from{transform:scale(0);opacity:0}}
+@keyframes sp-t{from{transform:translateY(12px);opacity:0}}
+@media (prefers-reduced-motion:reduce){#splash *{animation:none!important}}
+</style>
+<div id="splash" aria-hidden="true">
+  <svg width="120" height="120" viewBox="0 0 120 120">
+    <circle class="l" cx="46" cy="60" r="30" fill="#A8D5C2"/>
+    <circle class="r" cx="74" cy="60" r="30" fill="#F7C1A9"/>
+    <path class="k" d="M60 33.47 A30 30 0 0 1 60 86.53 A30 30 0 0 1 60 33.47 Z" fill="#2F6B57"/>
+  </svg>
+  <div class="t"><b>nos finances</b><span>Ensemble, tranquillement.</span></div>
+</div>
+<script>
+setTimeout(function(){var s=document.getElementById('splash');s.classList.add('fin');setTimeout(function(){s.remove()},500)},1900);
+</script>
+
 <header class="band"><div class="wrap">
   <div class="mnav"><button class="ib" id="prev" aria-label="Mois précédent">‹</button><b id="mlabel">Ce mois</b><button class="ib" id="next" aria-label="Mois suivant">›</button></div>
   <div class="big" id="left">…</div>
@@ -163,7 +193,7 @@ const who=n=>n?String(n).trim()[0].toUpperCase():'';const names=new Proxy({},{ge
 const spentCat=(m,c)=>monthItems(m).all.filter(i=>i.cat===c&&i.status!=='question').reduce((s,i)=>s+(+i.amt||0),0);
 const avg3=c=>{let t=0;for(let k=1;k<=3;k++)t+=spentCat(addM(month,-k),c);return t/3};
 function budRows(){return Object.entries(S.budgets||{}).filter(([c,v])=>CAT[c]&&+v>0).map(([c,v])=>({c,b:+v,sp:spentCat(month,c)})).sort((a,b)=>(b.sp/b.b)-(a.sp/a.b))}
-function budHtml(rows){return'<div class="card bars">'+rows.map(r=>{const left=r.b-r.sp,p=Math.min(100,r.sp/r.b*100);return`<button class="r row" style="padding:6px 0;border:0" data-cd="${esc(r.c)}"><span>${esc(CAT[r.c].n)}</span><span class="tr"><i style="width:${p}%;background:${left<0?'var(--acc)':CAT[r.c].c}"></i></span><span class="amt">${left>=0?esc(money(left))+' restants':esc(money(-left))+' de plus'}</span><em>${esc(money(r.sp))} sur ${esc(money(r.b))}</em></button>`}).join('')+'</div>'}
+function budHtml(rows){return'<div class="card bars">'+rows.map(r=>{const left=r.b-r.sp,p=Math.min(100,r.sp/r.b*100);return`<button class="r row" style="padding:6px 0;border:0" data-cd="${esc(r.c)}"><span>${esc(CAT[r.c].n)}</span><span class="tr"><i style="width:${p}%;background:${left<0?'var(--warn)':CAT[r.c].c}"></i></span><span class="amt"${left<0?' style="color:var(--warnInk)"':''}>${left>=0?esc(money(left))+' restants':esc(money(-left))+' de plus'}</span><em>${esc(money(r.sp))} sur ${esc(money(r.b))}</em></button>`}).join('')+'</div>'}
 function header(){
   const{all}=monthItems(month),t=totals(all);
   $('#mlabel').textContent=mName(month);
@@ -216,7 +246,7 @@ function vAnalyse(){
   const sp={};let spT=0,spN=0;for(const i of all)if(i.cat==='courses'&&Array.isArray(i.split)){spN++;for(const x of i.split){const v=+x.amt||0;sp[x.sub||'Autre']=(sp[x.sub||'Autre']||0)+v;spT+=v}}
   const spR=Object.entries(sp).sort((a,b)=>b[1]-a[1]),spM=spR[0]?spR[0][1]:1;
   h+=`<h2>Les courses en détail</h2>`+(spR.length?`<p class="muted" style="margin-top:-4px">D’après ${spN} facture${spN>1?'s':''} détaillée${spN>1?'s':''} ce mois, ${esc(money(spT))} au total.</p><div class="card bars">`+spR.map(([k,v])=>`<div class="r"><span>${esc(k)}</span><span class="tr"><i style="width:${v/spM*100}%;background:#2f8f5b"></i></span><span class="amt">${esc(money(v))}</span></div>`).join('')+'</div>':'<div class="card muted">Envoyez-moi vos factures Intermarché : je répartis chaque commande entre alimentation, fruits et légumes, entretien de la maison, hygiène... et le détail s’affiche ici.</div>');
-  h+=`<h2>Six mois : revenus et dépenses</h2><div class="card"><div class="fig" id="fig6"><svg id="svg6"></svg></div><div class="legend" style="color:var(--mute)"><div><i class="dot" style="background:var(--save)"></i>Revenus</div><div><i class="dot" style="background:var(--acc)"></i>Dépenses</div></div></div>`;
+  h+=`<h2>Six mois : revenus et dépenses</h2><div class="card"><div class="fig" id="fig6"><svg id="svg6"></svg></div><div class="legend" style="color:var(--mute)"><div><i class="dot" style="background:var(--save)"></i>Revenus</div><div><i class="dot" style="background:var(--warn)"></i>Dépenses</div></div></div>`;
   h+=`<h2>Les conseils de Claude</h2>`;
   const cs=S.conseils&&Array.isArray(S.conseils.items)?S.conseils.items:[];
   h+=cs.length?cs.map(c=>`<div class="card"><b>${esc(c.title||'')}</b><p style="margin:6px 0 0">${esc(c.text||'')}</p>${c.gain?`<p class="pos" style="margin:6px 0 0;font-weight:700">Gain possible : ${esc(c.gain)}</p>`:''}</div>`).join('')+(S.conseils.month?`<p class="muted">Mis à jour pour ${esc(mName(S.conseils.month))}.</p>`:''):'<div class="card muted">Après votre premier relevé, je mettrai ici deux ou trois pistes concrètes, avec le gain possible chiffré.</div>';
@@ -225,7 +255,7 @@ function draw6(){const s=$('#svg6');if(!s)return;const W=s.clientWidth,H=s.clien
   const ms=[...Array(6)].map((_,k)=>addM(month,k-5)),d=ms.map(m=>totals(monthItems(m).all));
   const mx=Math.max(1,...d.map(x=>Math.max(x.revenu,x.out))),L=8,R=8,T=12,B=26,cw=(W-L-R)/6,bw=Math.min(22,cw/3.2),y=v=>T+(H-T-B)*(1-v/mx);
   let g=`<line x1="${L}" x2="${W-R}" y1="${H-B}" y2="${H-B}" stroke="var(--line)"/>`;
-  d.forEach((x,k)=>{const cx=L+cw*k+cw/2;g+=`<rect x="${cx-bw-2}" y="${y(x.revenu)}" width="${bw}" height="${H-B-y(x.revenu)}" rx="4" fill="var(--save)"/><rect x="${cx+2}" y="${y(x.out)}" width="${bw}" height="${H-B-y(x.out)}" rx="4" fill="var(--acc)"/><text x="${cx}" y="${H-6}" text-anchor="middle">${esc(parseD(ms[k]+'-01').toLocaleDateString('fr-FR',{month:W<420?'narrow':'short'}))}</text>`});
+  d.forEach((x,k)=>{const cx=L+cw*k+cw/2;g+=`<rect x="${cx-bw-2}" y="${y(x.revenu)}" width="${bw}" height="${H-B-y(x.revenu)}" rx="4" fill="var(--save)"/><rect x="${cx+2}" y="${y(x.out)}" width="${bw}" height="${H-B-y(x.out)}" rx="4" fill="var(--warn)"/><text x="${cx}" y="${H-6}" text-anchor="middle">${esc(parseD(ms[k]+'-01').toLocaleDateString('fr-FR',{month:W<420?'narrow':'short'}))}</text>`});
   s.innerHTML=g;}
 
 function vFixes(){
