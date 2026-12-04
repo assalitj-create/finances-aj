@@ -53,7 +53,7 @@ function inbox_(d) {
 }
 
 /* ---------- Connexion : un mot de passe par personne ---------- */
-const USERS = ['Johann', 'Andrea'];
+const USERS = ['Johann', 'Andréa'];
 const PROPS = PropertiesService.getScriptProperties();
 const DAY = 86400000;
 function hash_(salt, pwd) { return Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, salt + ':' + pwd, Utilities.Charset.UTF_8)); }
