@@ -31,6 +31,10 @@ button{cursor:pointer}
 .wrap{max-width:720px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-left,0px)) 120px}
 .band{background:var(--band);color:var(--bandInk);padding:calc(14px + env(safe-area-inset-top,0px)) 0 22px}
 .band .wrap{padding-bottom:0}
+body[data-v=analyse] .band .big,body[data-v=analyse] #leftsub,body[data-v=analyse] #strip,body[data-v=analyse] #legend,body[data-v=analyse] #sync{display:none}
+body[data-v=analyse] .band{padding-bottom:8px}
+body[data-v=comptes] .band,body[data-v=fixes] .band{display:none}
+body[data-v=comptes] #view,body[data-v=fixes] #view{padding-top:env(safe-area-inset-top,0px)}
 .mnav{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .mnav b{font-weight:700;text-transform:capitalize}
 .ib{background:transparent;border:0;min-width:44px;min-height:44px;border-radius:12px;font-size:22px;color:inherit}
@@ -267,7 +271,7 @@ function vFixes(){
 
 const VIEWS={mois:vMois,comptes:vComptes,analyse:vAnalyse,fixes:vFixes};
 function route(){const r=location.hash.slice(1);return VIEWS[r]?r:'mois'}
-function render(){if(!cfg||!tok)return;const r=route();header();$('#view').innerHTML=VIEWS[r]();document.querySelectorAll('.tabs a').forEach(a=>a.setAttribute('aria-current',a.getAttribute('href')==='#'+r?'page':'false'));status();if(r==='analyse')draw6();}
+function render(){if(!cfg||!tok)return;const r=route();document.body.dataset.v=r;header();$('#view').innerHTML=VIEWS[r]();document.querySelectorAll('.tabs a').forEach(a=>a.setAttribute('aria-current',a.getAttribute('href')==='#'+r?'page':'false'));status();if(r==='analyse')draw6();}
 const ro6=new ResizeObserver(()=>draw6());ro6.observe($('#view'));
 
 /* Sheets */
