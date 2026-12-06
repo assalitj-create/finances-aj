@@ -41,12 +41,13 @@ body[data-v=analyse] .band .big,body[data-v=analyse] #pace,body[data-v=analyse] 
 body[data-v=analyse] .band{padding-bottom:8px}
 body[data-v=comptes] .band,body[data-v=fixes] .band,body[data-v=ops] .band,body[data-v=hist] .band,body[data-v=mensuel] .band{display:none}
 body[data-v=comptes] #view,body[data-v=fixes] #view,body[data-v=ops] #view,body[data-v=hist] #view,body[data-v=mensuel] #view{padding-top:env(safe-area-inset-top,0px)}
-body[data-v=mois] .fab{display:none}
+body[data-v=mois] .fab,body[data-v=mensuel] .fab{display:none}
 .acts2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0 6px}.bigbtn{min-height:62px;border-radius:16px;font-weight:800;font-size:16px;display:flex;gap:8px;align-items:center;justify-content:center;line-height:1.15}.bigbtn svg{width:22px;height:22px;flex:none}
 .mnav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 0}.mnav .btn{min-height:40px;min-width:48px;padding:0 12px;font-size:20px}
 .row small.note{display:block;font-style:italic}
 .filters.six{grid-template-columns:repeat(3,minmax(0,1fr))}
 .chips[data-acg]{margin-bottom:4px}
+.inr{display:grid;grid-template-columns:auto minmax(0,1fr) 7.5em 44px;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}.inr input{min-height:44px;text-align:right;font-weight:700}.inr .ok{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);display:grid;place-items:center;color:var(--acc);padding:0}.inr .ok.on{background:var(--acc);color:#fff;border-color:var(--acc)}.inr .ok svg{width:22px;height:22px}.inr small{display:block;color:var(--mute);font-size:12px}
 .st{display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid var(--line)}.st .t{flex:1;min-width:0}.st small{display:block;color:var(--mute);font-size:13px}
 .filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0 4px}.filters select{min-height:40px;font-size:14px;padding:0 6px}
 .mhead{display:flex;justify-content:space-between;align-items:baseline;margin:18px 2px 6px;font-weight:800}.mhead small{color:var(--mute);font-weight:600}
@@ -189,7 +190,7 @@ setTimeout(function(){var s=document.getElementById('splash');s.classList.add('f
 <main class="wrap" id="view"></main>
 <button class="fab" id="fab">+ Ajouter</button>
 <div id="mewrap"><button id="me" aria-label="Mon compte" aria-expanded="false"></button><div id="memenu" hidden><p id="mename"></p><button class="btn" id="disc" style="margin-bottom:8px">Masquer les montants</button><button class="btn" id="chme">Se déconnecter</button></div></div>
-<nav class="tabs"><a href="#mois">Accueil</a><a href="#hist">Historique</a><a href="#mensuel">Revenus &amp; fixes</a><a href="#comptes">Comptes</a><a href="#analyse">Analyse</a></nav>
+<nav class="tabs"><a href="#mois">Accueil</a><a href="#hist">Historique</a><a href="#mensuel">Budget</a><a href="#comptes">Comptes</a><a href="#analyse">Analyse</a></nav>
 <div class="sheet" id="sheet"><form id="form" novalidate></form></div>
 <div class="toast" id="toast" role="status"></div>
 <script>
@@ -283,7 +284,7 @@ function header(){
   const{all}=monthItems(month),t=totals(all);
   $('#mlabel').textContent=mName(month);
   $('#left').textContent='Il reste '+(t.revenu?money(Math.max(0,t.left)):'… €');
-  $('#leftsub').textContent=!t.revenu?'Notez les entrées du mois (onglet Revenus & fixes) pour le calculer. Déjà dépensé ce mois : '+money(t.out)+'.':t.left>=0?'sur '+money(t.revenu)+' entrés ce mois, une fois dépenses et épargne retirées':money(-t.left)+' de plus que les revenus du mois. On regarde ensemble où ajuster.';
+  $('#leftsub').textContent=!t.revenu?'Notez les entrées du mois (onglet Budget) pour le calculer. Déjà dépensé ce mois : '+money(t.out)+'.':t.left>=0?'sur '+money(t.revenu)+' entrés ce mois, une fois dépenses et épargne retirées':money(-t.left)+' de plus que les revenus du mois. On regarde ensemble où ajuster.';
   const by={};for(const it of all){if(it.status==='question')continue;if(it.kind==='fixe'||it.kind==='variable'){const c=CAT[it.cat]||CAT.divers;by[c.id]=(by[c.id]||0)+(+it.amt||0)}}
   if(t.epargne>0)by.epargne=t.epargne;
   let sl=Object.entries(by).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]).map(([c,v])=>({n:c==='epargne'?'Épargne':CAT[c].n,v,c:c==='epargne'?'#A8D5C2':CAT[c].c}));
@@ -365,7 +366,7 @@ function shares(m){const jt=new Set(S.accts.filter(a=>a.type==='joint').map(a=>a
 /* ---------- Mise en route guidée ---------- */
 const WIZ=[
  {t:'Vos comptes',d:'Le solde d’aujourd’hui, à quelques euros près. Laissez vide ce que vous n’avez pas (les livrets).',ac:[['ac-joint','Compte joint','joint'],['ac-johann','Compte de Johann','courant'],['ac-andrea','Compte d’Andréa','courant'],['ac-livreta','Livret A','livret'],['ac-ldds','LDDS','livret']]},
- {t:'Les entrées de ce mois',d:'Ce qui est arrivé (ou va arriver) ce mois-ci. Rien ne se remplit tout seul : chaque mois, vous les notez dans « Revenus & fixes ».',inc:[['salaire','Salaire d’Andréa','ac-andrea'],['chomage','Chômage de Johann','ac-johann'],['aj','Versement AJ Company','ac-joint']],note:'Vinted et le reste : onglet « Revenus & fixes », en deux touches.'},
+ {t:'Les entrées de ce mois',d:'Ce qui est arrivé (ou va arriver) ce mois-ci. Rien ne se remplit tout seul : chaque mois, vous les notez dans l’onglet Budget.',inc:[['salaire','Salaire d’Andréa','ac-andrea'],['chomage','Chômage de Johann','ac-johann'],['aj','Versement AJ Company','ac-joint']],note:'Vinted et le reste : onglet l’onglet Budget, en deux touches.'},
  {t:'Les charges fixes',d:'Ce qui part tous les mois, saisi une seule fois. Remplissez seulement ce qui vous concerne : je vérifie les montants au centime près à chaque relevé.',fx:[['fx-loyer','Loyer ou crédit immobilier','logement'],['fx-energie','Électricité et gaz','energie'],['fx-eau','Eau','energie'],['fx-box','Box internet','abonnements'],['fx-tel','Téléphones','abonnements'],['fx-hab','Assurance habitation','assurances'],['fx-auto','Assurance auto','assurances'],['fx-mutuelle','Mutuelle','assurances'],['fx-credit','Crédit auto ou conso','logement'],['fx-stream','Streaming et musique','abonnements'],['fx-ecole','Cantine, garde, école','divers'],['fx-impots','Impôts prélevés','impots']]},
  {t:'Vos enveloppes d’épargne',d:'Cochez ce pour quoi vous voulez mettre de côté. Le coût par an peut rester vide : je le calculerai avec vos factures.',go:[['go-maison','Charges de la maison'],['go-voiture','Réparations voiture'],['go-vacances','Vacances'],['go-ecole','Frais de scolarité'],['go-cadeaux','Cadeaux et fêtes'],['go-coussin','Coussin de sécurité']]},
  {t:'Vos budgets du mois',d:'Un plafond pour les dépenses de tous les jours. Dans le doute, laissez vide : je proposerai des montants après le premier mois.',bu:['courses','resto','transport','shopping','loisirs','maison']}];
@@ -407,7 +408,7 @@ function vComptes(){
   if(A.length){const p=patri(),n=p.length-1,d=p[n].v-p[0].v,per=n===1?'depuis le mois dernier':'en '+n+' mois';h+=`<h2>L’évolution de votre argent</h2><div class="card">${n<1?'<p style="margin:0">La courbe se dessinera au fil des mois, dès le mois prochain.</p>':`<p style="margin:0 0 6px">${Math.abs(d)<1?'Stable '+per+'.':d>0?'<b class="pos">+'+esc(money(d))+'</b> '+per+'. Bravo.':'−'+esc(money(-d))+' '+per+'. On regarde ensemble pourquoi.'}</p><div class="fig" style="height:150px"><svg id="svgP"></svg></div><p class="muted" style="margin:4px 0 0;font-size:13px">Estimé à partir des soldes d’aujourd’hui et de vos opérations.</p>`}</div>`}
   const totM=S.goals.reduce((s,g)=>s+gm(g),0);
   const LL=LOANS();
-  const loansH=`<h2>Nos emprunts</h2>`+(LL.length?`<p class="muted" style="margin-top:-4px">Encore <b style="color:var(--ink)">${esc(money(LL.reduce((s,l)=>s+loanInfo(l).left,0)))}</b> à rembourser au total, intérêts compris.</p><div class="card">`+LL.map(l=>{const i=loanInfo(l);return`<button class="row" data-loan="${esc(l.id)}" style="display:block"><span class="t">${esc(l.name)}<span class="amt" style="float:right">${esc(money(i.left))}</span><small>${i.m?esc(money(i.m))+' par mois · ':'aucune mensualité rattachée · '}${i.n} mensualité${i.n>1?'s':''} restante${i.n>1?'s':''} · fin ${esc(parseD(l.end+'-01').toLocaleDateString('fr-FR',{month:'short',year:'numeric'}))}</small></span>${l.borrowed?`<div class="prog"><i style="width:${i.done}%"></i></div>`:''}</button>`}).join('')+'</div>':'<p class="muted">Aucun emprunt. Pour en ajouter un, ouvrez la charge fixe qui le rembourse (onglet Revenus & fixes) et choisissez « C’est le remboursement d’un crédit ».</p>')+'<button class="btn" id="addloan">+ Nouvel emprunt</button>';
+  const loansH=`<h2>Nos emprunts</h2>`+(LL.length?`<p class="muted" style="margin-top:-4px">Encore <b style="color:var(--ink)">${esc(money(LL.reduce((s,l)=>s+loanInfo(l).left,0)))}</b> à rembourser au total, intérêts compris.</p><div class="card">`+LL.map(l=>{const i=loanInfo(l);return`<button class="row" data-loan="${esc(l.id)}" style="display:block"><span class="t">${esc(l.name)}<span class="amt" style="float:right">${esc(money(i.left))}</span><small>${i.m?esc(money(i.m))+' par mois · ':'aucune mensualité rattachée · '}${i.n} mensualité${i.n>1?'s':''} restante${i.n>1?'s':''} · fin ${esc(parseD(l.end+'-01').toLocaleDateString('fr-FR',{month:'short',year:'numeric'}))}</small></span>${l.borrowed?`<div class="prog"><i style="width:${i.done}%"></i></div>`:''}</button>`}).join('')+'</div>':'<p class="muted">Aucun emprunt. Pour en ajouter un, ouvrez la charge fixe qui le rembourse (onglet Budget) et choisissez « C’est le remboursement d’un crédit ».</p>')+'<button class="btn" id="addloan">+ Nouvel emprunt</button>';
   h+=`<h2>Nos enveloppes d’épargne</h2>`+(S.goals.length?`<p class="muted" style="margin-top:-4px">Pour tout tenir : mettre <b style="color:var(--ink)">${esc(money(totM))} de côté par mois</b>. Touchez une enveloppe pour voir tous ses mouvements.</p>`:'');
   h+=S.goals.length?S.goals.map(g=>{const prov=g.kind==='provision',goal=prov?(+g.yearly||0):(+g.target||0),sv=gSaved(g),p=Math.min(100,sv/(goal||1)*100);return`<button class="card row" style="display:block;border:1px solid var(--line);padding:14px 16px" data-gov="${esc(g.id)}"><b>${esc(g.name)}</b><span class="amt" style="float:right">${esc(money(sv))}</span><small>${esc(money(gm(g)))} par mois · ${esc(prov?'dépense annuelle d’environ '+money(goal):'objectif '+money(goal)+(g.by?' pour '+parseD(g.by+'-01').toLocaleDateString('fr-FR',{month:'long',year:'numeric'}):''))}${g.acct&&epName(g.acct)?' · sur '+esc(epName(g.acct)):''}</small><div class="prog"><i style="width:${p}%"></i></div>${g.calc?`<small style="margin-top:8px">${esc(g.calc)}</small>`:''}</button>`}).join(''):'<p class="muted">Une enveloppe par besoin : charges de la maison, réparations voiture, vacances, frais de scolarité... Je calcule combien mettre de côté chaque mois.</p>';
   return h+'<button class="btn" id="addgo">+ Nouvelle enveloppe</button>'+loansH;}
@@ -427,7 +428,7 @@ function acView(id){const a=S.accts.find(x=>x.id===id);if(!a)return;const m=acvM
 function loanSheet(l){const fx=l?loanFx(l):[];
   open(`<h3>${l?'Emprunt':'Nouvel emprunt'}</h3><label for="l-n">Nom</label><input id="l-n" name="name" value="${esc(l?l.name:'')}" placeholder="ex. Prêt immobilier" ${l?'':'autofocus'}>
   <div class="two"><div><label for="l-e">Dernière mensualité</label><input id="l-e" type="month" name="end" value="${esc(l?l.end||'':'')}"></div><div><label for="l-b">Montant emprunté</label><input id="l-b" name="borrowed" inputmode="decimal" placeholder="facultatif" value="${esc(l&&l.borrowed||'')}"></div></div>
-  ${l?`<p class="muted" style="font-size:14px">Mensualité : ${fx.length?fx.map(f=>esc(f.label)+' ('+esc(money(+f.amt||0))+' le '+esc(f.day||1)+')').join(', '):'aucune charge fixe rattachée'}. On la modifie dans Revenus & fixes.</p>`:`<label for="l-m">Mensualité</label><div class="two"><div><input id="l-m" name="amt" inputmode="decimal" placeholder="€ par mois"></div><div><input name="day" inputmode="numeric" placeholder="jour du mois" aria-label="Jour du prélèvement"></div></div><label for="l-ac">Prélevée sur</label><select id="l-ac" name="acct">${acOpts('ac-joint')}</select>`}
+  ${l?`<p class="muted" style="font-size:14px">Mensualité : ${fx.length?fx.map(f=>esc(f.label)+' ('+esc(money(+f.amt||0))+' le '+esc(f.day||1)+')').join(', '):'aucune charge fixe rattachée'}. On la modifie dans l’onglet Budget.</p>`:`<label for="l-m">Mensualité</label><div class="two"><div><input id="l-m" name="amt" inputmode="decimal" placeholder="€ par mois"></div><div><input name="day" inputmode="numeric" placeholder="jour du mois" aria-label="Jour du prélèvement"></div></div><label for="l-ac">Prélevée sur</label><select id="l-ac" name="acct">${acOpts('ac-joint')}</select>`}
   <div class="acts">${l?'<button type="button" class="btn d" id="l-del">Supprimer</button>':''}<button class="btn p">Enregistrer</button></div>`,
   async d=>{if(!d.name.trim()||!d.end){toast('Nom et date de la dernière mensualité, s’il vous plaît');return false}
     const o={...(l||{}),type:'credit',name:d.name.trim(),end:d.end,borrowed:num(d.borrowed)>0?num(d.borrowed):''};if(!o.id)o.id=gid();await put('accts',o);
@@ -498,17 +499,22 @@ function opsList(){const q=histF.q.trim().toLowerCase(),today=ymd(new Date()),F=
   const byDate=F.sort==='date'||F.sort==='old';let last='';
   for(const t of L.slice(0,500)){if(byDate&&t.date!==last){last=t.date;h+=`<p class="day">${esc(parseD(t.date).toLocaleDateString('fr-FR',F.all?{weekday:'long',day:'numeric',month:'long',year:'numeric'}:{weekday:'long',day:'numeric',month:'long'}))}</p>`}h+=rowHtml(t)}
   return h+'</div>'}
-let menSeg='in';
+let menSeg='in',INROWS=[];
 const INPRE=[['salaire','Salaire d’Andréa','ac-andrea'],['chomage','Chômage de Johann','ac-johann'],['aj','Versement AJ Company','ac-joint'],['vinted','Vinted',''],['autre_rev','Autre entrée','']];
 function vMensuel(){const seg=route()==='fixes'?'fix':menSeg;
-  let h=`<h1>Revenus & fixes</h1><div class="seg" style="grid-template-columns:1fr 1fr;margin-bottom:6px"><button type="button" class="chip" data-seg="in" aria-pressed="${seg==='in'}">Entrées du mois</button><button type="button" class="chip" data-seg="fix" aria-pressed="${seg==='fix'}">Charges fixes</button></div>`;
+  let h=`<h1>Budget</h1><div class="seg" style="grid-template-columns:1fr 1fr;margin-bottom:6px"><button type="button" class="chip" data-seg="in" aria-pressed="${seg==='in'}">Entrées du mois</button><button type="button" class="chip" data-seg="fix" aria-pressed="${seg==='fix'}">Charges fixes</button></div>`;
   if(seg==='fix')return h+vFixes();
-  const L=monthItems(month).tx.filter(t=>t.kind==='revenu'&&t.status!=='question').sort((a,b)=>a.date<b.date?1:-1),tot=L.reduce((s,t)=>s+(+t.amt||0),0);
-  const prev=monthItems(addM(month,-1)).tx.filter(t=>t.kind==='revenu');
+  const L=monthItems(month).tx.filter(t=>t.kind==='revenu'&&t.status!=='question'),P=monthItems(addM(month,-1)).tx.filter(t=>t.kind==='revenu'&&t.status!=='question');
+  const pid=k=>'in-'+k+'-'+month,rows=[],seen=new Set();
+  for(const[c,n,ac]of INPRE.slice(0,4)){const x=L.find(t=>t.id===pid(c));if(x)seen.add(x.id);const pv=P.filter(t=>t.cat===c).reduce((s,t)=>s+(+t.amt||0),0);rows.push({key:c,id:pid(c),cat:c,n,ac,x,pv})}
+  for(const t of L)if(!seen.has(t.id)){seen.add(t.id);rows.push({id:t.id,cat:t.cat,n:t.label||(CAT[t.cat]||CAT.autre_rev).n,ac:t.acct,x:t})}
+  const labs=new Set(rows.map(r=>r.n.toLowerCase()));for(const t of P)if(!INPRE.slice(0,4).some(q=>'in-'+q[0]+'-'+addM(month,-1)===t.id)&&t.label&&!labs.has(t.label.toLowerCase())){labs.add(t.label.toLowerCase());rows.push({id:'in-x-'+t.label.toLowerCase().replace(/[^a-z0-9]+/g,'-').slice(0,24)+'-'+month,cat:t.cat,n:t.label,ac:t.acct,pv:+t.amt||0})}
+  INROWS=rows;const tot=L.reduce((s,t)=>s+(+t.amt||0),0);
   h+=mnav(mName(month))+`<p style="margin:4px 2px 10px;font-size:18px">${tot?'<b class="pos">+'+esc(money(tot))+'</b> entrés ce mois-ci':'Rien de noté ce mois-ci pour l’instant.'}</p>`;
-  h+=`<p class="muted" style="margin:0 2px 6px;font-size:14px">Ajouter une entrée :</p><div class="cgrid" style="margin-bottom:12px">${INPRE.map(([c,n],i)=>{const pv=prev.filter(t=>t.cat===c).reduce((s,t)=>s+(+t.amt||0),0);return`<button type="button" class="ctile" data-inp="${i}">${badge(CAT[c])}<span>${esc(n)}${pv?`<br><span class="muted" style="font-size:11px">${esc(money(pv))} le mois dernier</span>`:''}</span></button>`}).join('')}</div>`;
-  h+=L.length?'<div class="card" style="padding-top:4px;padding-bottom:4px">'+L.map(rowHtml).join('')+'</div>':'';
-  return h+`<p class="muted" style="font-size:14px">Rien ne se remplit tout seul ici : salaires, chômage, Vinted, versement d’AJ Company, vous les notez quand ils arrivent. Le compte pro d’AJ Company n’est pas suivi dans l’appli : le versement vers le compte joint compte comme une entrée.</p>`}
+  const nv=v=>v?String(v).replace('.',','):'';
+  h+=`<div class="card" style="padding-top:2px;padding-bottom:2px">`+rows.map((r,i)=>`<div class="inr">${badge(CAT[r.cat]||CAT.autre_rev)}<span>${esc(r.n)}${r.pv?`<small>${esc(money(r.pv))} le mois dernier</small>`:''}</span><input id="in-${i}" inputmode="decimal" placeholder="€" value="${esc(nv(r.x&&r.x.amt))}" aria-label="${esc(r.n)}, montant"><button type="button" class="ok${r.x?' on':''}" data-inok="${i}" aria-label="Valider ${esc(r.n)}">${ico('check')}</button></div>`).join('')+
+    `<div class="inr">${badge(CAT.autre_rev)}<input id="in-new-n" placeholder="Autre (nom)" aria-label="Nom de l’autre entrée" style="text-align:left;font-weight:600"><input id="in-new" inputmode="decimal" placeholder="€" aria-label="Montant de l’autre entrée"><button type="button" class="ok" data-inok="new" aria-label="Ajouter cette entrée">${ico('check')}</button></div></div>`;
+  return h+`<p class="muted" style="font-size:14px">Tapez le montant, puis la coche pour valider. Pour corriger, changez le montant et validez à nouveau ; videz-le pour l’effacer. Le compte pro d’AJ Company n’est pas suivi dans l’appli : le versement vers le compte joint compte comme une entrée.</p>`}
 const loanLeft=x=>{if(!x.end)return 0;const n=(+x.end.slice(0,4)-new Date().getFullYear())*12+(+x.end.slice(5)-new Date().getMonth()-1)+(new Date().getDate()<(x.day||1)?1:0);return Math.max(0,n)};
 function vFixes(){
   const f=S.fixed.slice().sort((a,b)=>(a.kind==='revenu')-(b.kind==='revenu')||(a.day||0)-(b.day||0));
@@ -672,11 +678,18 @@ function catSheet(c){const C=CAT[c]||CAT.divers;
   form.querySelectorAll('[data-tx]').forEach(b=>b.onclick=()=>txSheet(S.tx.find(x=>x.id===b.dataset.tx)));
   form.querySelectorAll('[data-fx]').forEach(b=>b.onclick=()=>{const x=S.fixed.find(y=>y.id===b.dataset.fx);txSheet({...x,date:month+'-'+pad(Math.min(x.day||1,28))},true)});}
 const strip=o=>JSON.parse(JSON.stringify(o));
+$('#view').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.closest('.inr')){e.preventDefault();const b=e.target.closest('.inr').querySelector('[data-inok]');if(b)b.click()}});
 $('#view').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,find=(c,id)=>S[c].find(x=>x.id===id);
   if(d.tx){const t=find('tx',d.tx);if(t&&t.kind==='virement')virSheet(t);else txSheet(t)}else if(d.ans)txSheet(find('tx',d.ans));
   else if(d.fx){const x=find('fixed',d.fx);if(route()==='fixes'||route()==='mensuel')fixSheet(x);else txSheet({...x,date:month+'-'+pad(Math.min(x.day||1,28))},true)}
   else if(d.seg){menSeg=d.seg;if(route()==='fixes')location.hash='mensuel';else render()}
   else if(d.mnav){month=addM(month,+d.mnav);histF.all=false;render()}
+  else if(d.inok){const day=month===ym(new Date())?ymd(new Date()):month+'-01';
+    if(d.inok==='new'){const n=$('#in-new-n').value.trim(),a=num($('#in-new').value);if(!n||!(a>0)){toast('Un nom et un montant, s’il vous plaît');return}await put('tx',{id:'in-x-'+n.toLowerCase().replace(/[^a-z0-9]+/g,'-').slice(0,24)+'-'+month,kind:'revenu',cat:/vinted/i.test(n)?'vinted':'autre_rev',label:n,amt:a,acct:lastAcct||'ac-joint',date:day,ts:Date.now(),src:'manual',by:me});toast('Entrée ajoutée');return}
+    const r=INROWS[+d.inok],raw=$('#in-'+d.inok).value.trim(),a=num(raw);
+    if(!raw||!(a>0)){if(r.x){const keep={...r.x};await del('tx',r.x.id);toast('Entrée effacée',()=>put('tx',keep))}return}
+    if(r.x&&r.x.amt===a){toast('Déjà à jour');return}
+    await put('tx',{...(r.x||{id:r.id,kind:'revenu',cat:r.cat,label:r.n,acct:r.ac||lastAcct||'ac-joint',date:day,ts:Date.now(),src:'manual',by:me}),amt:a});toast(r.x?'Montant mis à jour':'Entrée enregistrée')}
   else if(d.inp){const[c,n,ac]=INPRE[+d.inp];txSheet(null,false,{type:'revenu',cat:c,label:c==='autre_rev'?'':n,acct:ac,date:month===ym(new Date())?ymd(new Date()):month+'-01'})}
   else if(d.loan)loanSheet(S.accts.find(a=>a.id===d.loan));else if(b.id==='addloan')loanSheet();
   else if(d.acv){acvM='';acView(d.acv)}else if(d.gov)goView(d.gov);
