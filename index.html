@@ -516,7 +516,7 @@ function opsList(){const q=histF.q.trim().toLowerCase(),today=ymd(new Date()),F=
   for(const t of L.slice(0,500)){if(byDate&&t.date!==last){last=t.date;h+=`<p class="day">${esc(parseD(t.date).toLocaleDateString('fr-FR',F.all?{weekday:'long',day:'numeric',month:'long',year:'numeric'}:{weekday:'long',day:'numeric',month:'long'}))}</p>`}h+=rowHtml(t)}
   return h+'</div>'}
 let menSeg='syn',INROWS=[];
-const INPRE=[['salaire','Salaire Andréa','ac-andrea'],['chomage','Chômage Johann','ac-johann'],['aj','AJ Company','ac-joint'],['vinted','Vinted',''],['autre_rev','Autre entrée','']];
+const INPRE=[['salaire','Salaire Andréa','ac-andrea'],['chomage','Chômage Johann','ac-johann'],['aj','AJ Company','ac-joint'],['vinted','Vinted','ac-andrea'],['autre_rev','Autre entrée','']];
 function vReglages(){return`<h1>Réglages</h1><div class="card"><p style="margin:0 0 10px">Connecté : <b>${esc(me||'')}</b></p><div style="display:grid;gap:8px"><button class="btn" id="r-disc">${discreet?'Afficher les montants':'Masquer les montants (mode discret)'}</button><button class="btn" id="r-wiz">Refaire la mise en route</button><button class="btn" id="r-out">Se déconnecter</button></div></div><p class="muted" style="font-size:14px">Vos données sont dans votre Google Drive, dans le dossier « Finances A&J ». Pour changer quoi que ce soit dans l’appli, dites-le simplement à Claude.</p>`}
 const closing=m=>S.tx.find(t=>t.kind==='cloture'&&t.month===m);
 function vSynthese(){const{all}=monthItems(month),t=totals(all);
@@ -536,7 +536,7 @@ function vMensuel(){const seg=route()==='fixes'?'fix':route()==='analyse'?'syn':
   INROWS=rows;const tot=L.reduce((s,t)=>s+(+t.amt||0),0);
   h+=mnav(mName(month))+`<p style="margin:4px 2px 10px;font-size:18px">${tot?'<b class="pos">+'+esc(money(tot))+'</b> entrés ce mois-ci':'Rien de noté ce mois-ci pour l’instant.'}</p>`;
   const nv=v=>v?String(v).replace('.',','):'';
-  h+=`<div class="card" style="padding-top:2px;padding-bottom:2px">`+rows.map((r,i)=>`<div class="inr">${badge(CAT[r.cat]||CAT.autre_rev)}<span>${esc(r.n)}${r.pv?`<small>${esc(money(r.pv))} le mois dernier</small>`:''}</span><input id="in-${i}" inputmode="decimal" placeholder="€" value="${esc(nv(r.x&&r.x.amt))}" aria-label="${esc(r.n)}, montant"><button type="button" class="ok${r.x?' on':''}" data-inok="${i}" aria-label="Valider ${esc(r.n)}">${ico('check')}</button></div>`).join('')+
+  h+=`<div class="card" style="padding-top:2px;padding-bottom:2px">`+rows.map((r,i)=>`<div class="inr">${badge(CAT[r.cat]||CAT.autre_rev)}<span>${esc(r.n)}<small>→ ${esc(epName(r.x&&r.x.acct||r.ac||'ac-joint')||'compte joint')}${r.pv?' · '+esc(money(r.pv))+' le mois dernier':''}</small></span><input id="in-${i}" inputmode="decimal" placeholder="€" value="${esc(nv(r.x&&r.x.amt))}" aria-label="${esc(r.n)}, montant"><button type="button" class="ok${r.x?' on':''}" data-inok="${i}" aria-label="Valider ${esc(r.n)}">${ico('check')}</button></div>`).join('')+
     `<div class="inr">${badge(CAT.autre_rev)}<input id="in-new-n" placeholder="Autre…" aria-label="Nom de l’autre entrée" style="text-align:left;font-weight:600"><input id="in-new" inputmode="decimal" placeholder="€" aria-label="Montant de l’autre entrée"><button type="button" class="ok" data-inok="new" aria-label="Ajouter cette entrée">${ico('check')}</button></div></div>`;
   return h+`<p class="muted" style="font-size:14px">Tapez le montant, puis la coche pour valider. Pour corriger, changez le montant et validez à nouveau ; videz-le pour l’effacer. Le compte pro d’AJ Company n’est pas suivi dans l’appli : le versement vers le compte joint compte comme une entrée.</p>`}
 const loanLeft=x=>{if(!x.end)return 0;const n=(+x.end.slice(0,4)-new Date().getFullYear())*12+(+x.end.slice(5)-new Date().getMonth()-1)+(new Date().getDate()<(x.day||1)?1:0);return Math.max(0,n)};
@@ -712,11 +712,11 @@ $('#view').addEventListener('click',async e=>{const b=e.target.closest('button')
   else if(b.id==='r-disc')$('#disc').click();else if(b.id==='r-wiz')wiz(0);else if(b.id==='r-out')logout();
   else if(d.mnav){month=addM(month,+d.mnav);histF.all=false;render()}
   else if(d.inok){const day=month===ym(new Date())?ymd(new Date()):month+'-01';
-    if(d.inok==='new'){const n=$('#in-new-n').value.trim(),a=num($('#in-new').value);if(!n||!(a>0)){toast('Un nom et un montant, s’il vous plaît');return}await put('tx',{id:'in-x-'+n.toLowerCase().replace(/[^a-z0-9]+/g,'-').slice(0,24)+'-'+month,kind:'revenu',cat:/vinted/i.test(n)?'vinted':'autre_rev',label:n,amt:a,acct:lastAcct||'ac-joint',date:day,ts:Date.now(),src:'manual',by:me});toast('Entrée ajoutée');return}
+    if(d.inok==='new'){const n=$('#in-new-n').value.trim(),a=num($('#in-new').value);if(!n||!(a>0)){toast('Un nom et un montant, s’il vous plaît');return}await put('tx',{id:'in-x-'+n.toLowerCase().replace(/[^a-z0-9]+/g,'-').slice(0,24)+'-'+month,kind:'revenu',cat:/vinted/i.test(n)?'vinted':'autre_rev',label:n,amt:a,acct:/vinted/i.test(n)?'ac-andrea':'ac-joint',date:day,ts:Date.now(),src:'manual',by:me});toast('Entrée ajoutée');return}
     const r=INROWS[+d.inok],raw=$('#in-'+d.inok).value.trim(),a=num(raw);
     if(!raw||!(a>0)){if(r.x){const keep={...r.x};await del('tx',r.x.id);toast('Entrée effacée',()=>put('tx',keep))}return}
     if(r.x&&r.x.amt===a){toast('Déjà à jour');return}
-    await put('tx',{...(r.x||{id:r.id,kind:'revenu',cat:r.cat,label:r.n,acct:r.ac||lastAcct||'ac-joint',date:day,ts:Date.now(),src:'manual',by:me}),amt:a});toast(r.x?'Montant mis à jour':'Entrée enregistrée')}
+    await put('tx',{...(r.x||{id:r.id,kind:'revenu',cat:r.cat,label:r.n,acct:r.ac||'ac-joint',date:day,ts:Date.now(),src:'manual',by:me}),amt:a});toast(r.x?'Montant mis à jour':'Entrée enregistrée')}
   else if(d.inp){const[c,n,ac]=INPRE[+d.inp];txSheet(null,false,{type:'revenu',cat:c,label:c==='autre_rev'?'':n,acct:ac,date:month===ym(new Date())?ymd(new Date()):month+'-01'})}
   else if(d.loan)loanSheet(S.accts.find(a=>a.id===d.loan));else if(b.id==='addloan')loanSheet();
   else if(d.acv){acvM='';acView(d.acv)}else if(d.gov)goView(d.gov);
