@@ -67,6 +67,8 @@ body[data-v=mois] .fab{display:none}
 .cic svg{width:20px;height:20px}
 .ic{width:18px;height:18px;vertical-align:-3px;flex:none}
 #pace{margin-top:14px;font-size:14px}
+#strip,#legend{display:none!important}
+.pie{display:flex;align-items:center;gap:16px}.pie svg{width:132px;height:132px;flex:none}.pie ul{list-style:none;margin:0;padding:0;flex:1;min-width:0;font-size:14px}.pie li{display:flex;align-items:center;gap:7px;padding:2px 0}.pie li span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pie li b{font-variant-numeric:tabular-nums}.pie li i{width:10px;height:10px;border-radius:50%;flex:none}
 #pace .pt{position:relative;height:8px;border-radius:4px;background:color-mix(in srgb,var(--bandInk) 18%,transparent);margin:6px 0}
 #pace .pt i{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:var(--bandInk)}
 #pace .pt b{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--warn)}
@@ -281,13 +283,18 @@ function header(){
   const{all}=monthItems(month),t=totals(all);
   $('#mlabel').textContent=mName(month);
   $('#left').textContent='Il reste '+(t.revenu?money(Math.max(0,t.left)):'… €');
-  $('#leftsub').textContent=!t.revenu?'Notez les entrées du mois (onglet Revenus & fixes) pour le calculer. Déjà dépensé ce mois : '+money(t.out)+'.':t.left>=0?'sur '+money(t.revenu)+' de revenus ce mois, une fois dépenses et épargne retirées':money(-t.left)+' de plus que les revenus du mois. On regarde ensemble où ajuster.';
-  const now=new Date(),cur=month===ym(now),days=new Date(now.getFullYear(),now.getMonth()+1,0).getDate(),day=now.getDate();
-  let ph='';
-  if(cur&&t.revenu&&t.left>0){const dl=days-day+1;ph+=`<span class="perday">soit ${esc(money(Math.floor(t.left/dl)))} par jour jusqu’au ${days}</span>`}
-  const dispo=t.revenu-t.fixe-t.epargne;
-  if(cur&&dispo>0){const vp=Math.min(100,t.variable/dispo*100),tp=day/days*100;
-    ph+=`<div class="pt" aria-hidden="true"><i style="width:${vp}%"></i><b style="left:${tp}%"></b></div><p>${vp<=tp+5?'Dépenses du quotidien dans le rythme du mois.':'Un peu plus vite que le mois, rien de grave : on lève le pied quelques jours ?'} <span style="opacity:.75">(${Math.round(vp)} % utilisé, ${Math.round(tp)} % du mois passé)</span></p>`}
+  $('#leftsub').textContent=!t.revenu?'Notez les entrées du mois (onglet Revenus & fixes) pour le calculer. Déjà dépensé ce mois : '+money(t.out)+'.':t.left>=0?'sur '+money(t.revenu)+' entrés ce mois, une fois dépenses et épargne retirées':money(-t.left)+' de plus que les revenus du mois. On regarde ensemble où ajuster.';
+  const by={};for(const it of all){if(it.status==='question')continue;if(it.kind==='fixe'||it.kind==='variable'){const c=CAT[it.cat]||CAT.divers;by[c.id]=(by[c.id]||0)+(+it.amt||0)}}
+  if(t.epargne>0)by.epargne=t.epargne;
+  let sl=Object.entries(by).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]).map(([c,v])=>({n:c==='epargne'?'Épargne':CAT[c].n,v,c:c==='epargne'?'#A8D5C2':CAT[c].c}));
+  if(sl.length>6){const r=sl.slice(5);sl=sl.slice(0,5);sl.push({n:'Autres',v:r.reduce((s,x)=>s+x.v,0),c:'#9aa8a3'})}
+  const rest=Math.max(0,t.left);if(t.revenu&&rest>0)sl.push({n:'Restant non dépensé',v:rest,c:'#ffffff',rest:1});
+  const tot=sl.reduce((s,x)=>s+x.v,0);let ph='';
+  if(tot>0){let a=-Math.PI/2,arcs='';const R=60,r0=38,C=66;
+    for(const x of sl){const f=x.v/tot;if(f>=.9999){arcs+=`<circle cx="${C}" cy="${C}" r="${(R+r0)/2}" fill="none" stroke="${x.c}" stroke-width="${R-r0}"/>`;continue}
+      const b=a+f*2*Math.PI,L=f>.5?1:0,P=(rr,an)=>(C+rr*Math.cos(an)).toFixed(2)+' '+(C+rr*Math.sin(an)).toFixed(2);
+      arcs+=`<path d="M${P(R,a)} A${R} ${R} 0 ${L} 1 ${P(R,b)} L${P(r0,b)} A${r0} ${r0} 0 ${L} 0 ${P(r0,a)}Z" fill="${x.c}" stroke="var(--band)" stroke-width="1.5"/>`;a=b}
+    ph=`<div class="pie"><svg viewBox="0 0 132 132" role="img" aria-label="Répartition du mois">${arcs}</svg><ul>${sl.map(x=>`<li><i style="background:${x.c}"></i><span${x.rest?' style="font-weight:800"':''}>${esc(x.n)}</span><b>${esc(money(x.v))}</b></li>`).join('')}</ul></div>`}
   $('#pace').innerHTML=ph;
   const base=Math.max(t.revenu,t.out)||1,seg=[['fixe',t.fixe,'var(--fix)','Fixes'],['variable',t.variable,'var(--var)','Variables'],['epargne',t.epargne,'var(--save)','Épargne']];
   $('#strip').innerHTML=seg.map(s=>`<i style="width:${s[1]/base*100}%;background:${s[2]}"></i>`).join('');
