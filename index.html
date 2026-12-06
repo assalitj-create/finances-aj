@@ -469,12 +469,24 @@ let histF={q:'',ac:'',cat:'',type:'',by:'',sort:'date',all:false};
 const mnav=lab=>`<div class="mnav"><button type="button" class="btn" data-mnav="-1" aria-label="Mois précédent">‹</button><b>${esc(lab)}</b><button type="button" class="btn" data-mnav="1" aria-label="Mois suivant">›</button></div>`;
 function vHist(){
   const people=[...new Set(S.tx.map(t=>t.by).filter(Boolean))],sel=(id,lab,o,v)=>`<select id="${id}" aria-label="${lab}"><option value="">${lab}</option>${o.map(([k,n])=>`<option value="${esc(k)}"${k===v?' selected':''}>${esc(n)}</option>`).join('')}</select>`;
-  return`<h1>Historique</h1>${mnav(histF.all?'Tous les mois':mName(month))}
+  return`<div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><h1>Historique</h1><button type="button" class="btn" id="stats" style="margin-right:44px">${ico('cal','ic')} Statistiques</button></div>${mnav(histF.all?'Tous les mois':mName(month))}
   <input id="opq" type="search" placeholder="Rechercher : motif, commentaire, montant..." value="${esc(histF.q)}" aria-label="Rechercher">
   <div class="filters">${sel('opac','Compte',epList().map(a=>[a.id,a.name]),histF.ac)}${sel('optype','Type',[['depense','Toutes les dépenses'],['variable','Du quotidien'],['fixe','Charges fixes'],['revenu','Entrées'],['virement','Virements internes']],histF.type)}${sel('opcat','Catégorie',CATS.map(c=>[c.id,c.n]),histF.cat)}
   ${sel('opby','Qui',people.map(p=>[p,p]),histF.by)}<select id="opsort" aria-label="Trier">${[['date','Plus récentes'],['old','Plus anciennes'],['amt-','Montant décroissant'],['amt+','Montant croissant']].map(([k,n])=>`<option value="${k}"${k===histF.sort?' selected':''}>${n}</option>`).join('')}</select><select id="opall" aria-label="Période"><option value="">Ce mois</option><option value="1"${histF.all?' selected':''}>Tous les mois</option></select></div>
   <div id="oplist">${opsList()}</div>`}
 const txText=t=>[t.label,t.note,(CAT[t.cat]||{}).n,epName(t.acct),epName(t.from),epName(t.to),t.amt,String(t.amt).replace('.',',')].filter(Boolean).join(' ').toLowerCase();
+function catSpend(m,upto){const o={};for(const i of monthItems(m).all){if(i.status==='question'||!(i.kind==='fixe'||i.kind==='variable'))continue;if(upto&&+i.date.slice(8)>upto)continue;o[i.cat]=(o[i.cat]||0)+(+i.amt||0)}return o}
+function statSheet(){const now=new Date(),cur=month===ym(now),pm=addM(month,-1),upto=cur?now.getDate():0;
+  const a=catSpend(month,upto),b=catSpend(pm,upto),ids=[...new Set([...Object.keys(a),...Object.keys(b)])];
+  const R=ids.map(c=>{const x=a[c]||0,y=b[c]||0;return{c,x,y,p:y?(x-y)/y*100:null}}).sort((p,q)=>(q.p??1e9)-(p.p??1e9));
+  const RED='#c0453f',GRN='#2f8f5b',ta=R.reduce((s,r)=>s+r.x,0),tb=R.reduce((s,r)=>s+r.y,0),tp=tb?(ta-tb)/tb*100:null;
+  const reds=R.filter(r=>r.p!==null&&r.p>0.5).length,grns=R.filter(r=>r.p!==null&&r.p<-0.5).length;
+  const pct=v=>v===null?'nouveau':(v>0?'+':'')+Math.round(v)+' %',col=v=>v===null?'var(--mute)':v>0.5?RED:v<-0.5?GRN:'var(--mute)';
+  open(`<h3 style="margin-bottom:4px">Statistiques de ${esc(mName(month).split(' ')[0])}</h3><p class="muted" style="margin:0 0 8px">Comparé à ${esc(mName(pm))}${cur?', à la même date (du 1er au '+upto+')':''}. Le but : le moins de rouge possible.</p>
+  <div class="card" style="text-align:center"><p style="margin:0;font-size:28px;font-weight:800;color:${col(tp)}">${esc(pct(tp))}</p><p class="muted" style="margin:2px 0 0">dépenses au total : ${esc(money(ta))} contre ${esc(money(tb))}</p><p style="margin:8px 0 0"><b style="color:${GRN}">${grns} en baisse</b> · <b style="color:${RED}">${reds} en hausse</b></p></div>
+  ${R.length?R.map(r=>`<div class="st">${badge(CAT[r.c]||CAT.divers)}<span class="t">${esc((CAT[r.c]||CAT.divers).n)}<small>${esc(money(r.x))} contre ${esc(money(r.y))}</small></span><b style="color:${col(r.p)};font-variant-numeric:tabular-nums">${esc(pct(r.p))}</b></div>`).join(''):'<p class="muted">Pas encore de dépenses à comparer.</p>'}
+  <p class="muted" style="font-size:13px">En vert : vous avez moins dépensé que le mois d’avant. En rouge : plus.</p>
+  <div class="acts"><button type="button" class="btn p" id="st-x">Fermer</button></div>`,()=>{});form.querySelector('#st-x').onclick=close}
 function opsList(){const q=histF.q.trim().toLowerCase(),today=ymd(new Date()),F=histF;
   const mi=monthItems(month);let L=F.all?S.tx.slice():mi.tx.concat(mi.virt.filter(v=>v.date<=today));
   L=L.filter(t=>t.status!=='question'&&(!F.ac||t.acct===F.ac||t.from===F.ac||t.to===F.ac)&&(!F.cat||t.cat===F.cat)&&(!F.type||(F.type==='depense'?t.kind==='variable'||t.kind==='fixe':t.kind===F.type))&&(!F.by||t.by===F.by)&&(!q||txText(t).includes(q)));
@@ -668,7 +680,7 @@ $('#view').addEventListener('click',async e=>{const b=e.target.closest('button')
   else if(d.inp){const[c,n,ac]=INPRE[+d.inp];txSheet(null,false,{type:'revenu',cat:c,label:c==='autre_rev'?'':n,acct:ac,date:month===ym(new Date())?ymd(new Date()):month+'-01'})}
   else if(d.loan)loanSheet(S.accts.find(a=>a.id===d.loan));else if(b.id==='addloan')loanSheet();
   else if(d.acv){acvM='';acView(d.acv)}else if(d.gov)goView(d.gov);
-  else if(b.id==='adddep')txSheet();else if(b.id==='addvir')virSheet();
+  else if(b.id==='adddep')txSheet();else if(b.id==='addvir')virSheet();else if(b.id==='stats')statSheet();
   else if(d.cd)catSheet(d.cd);else if(d.ac)acSheet(find('accts',d.ac));else if(d.go)goSheet(find('goals',d.go));
   else if(b.id==='setbud')budSheet();else if(b.id==='wiz'){const k=setupState().findIndex(x=>!x[1]);wiz(k<0?0:k)}else if(b.id==='ckin')checkin(0);else if(b.id==='wizhide'){LS.set('fin-setup-hide',true);render()}else if(b.id==='addac')acSheet();else if(b.id==='addgo')goSheet();else if(b.id==='addfx')fixSheet();
   else if(b.id==='clr'){b.disabled=true;for(const c of['tx','fixed','accts','goals'])for(const x of S[c].filter(y=>y.sample))await del(c,x.id);toast('Exemples effacés. À vous de jouer.')}});
